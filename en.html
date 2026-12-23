@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Amin's Chicken menu, Batroun, Lebanon. Order on WhatsApp.">
+<meta name="theme-color" content="#1A1918">
+<title>Menu | Amin's Chicken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="icon" href="logo.svg">
+<style>html { background: #1A1918; }</style>
+<link rel="stylesheet" href="style.css">
+<link rel="expect" href="#end" blocking="render">
+<script src="transition.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="logo" href="index.html"><img src="logo.svg" alt="Amin's Chicken home" width="118" height="118"></a>
+    <div class="title"><h1>Our menu</h1><p class="place">Batroun, Lebanon</p><a class="lang" href="ar.html" lang="ar">العربية</a></div>
+  </div>
+  <div class="wrap info"><p>Mon–Sat 11:00–21:00 · Sun 11:00–18:00</p></div>
+</header>
+<div class="strip" id="photos"></div>
+<nav class="bar" aria-label="Menu sections"><div class="wrap tabs" id="tabs"></div></nav>
+<main class="wrap" id="menu"></main>
+<footer class="order" id="order">
+  <div class="wrap">
+    <h2>Order</h2>
+    <a class="wa" id="wa" href="https://wa.me/96181742086" target="_blank" rel="noopener"><span>WhatsApp</span><b><bdi dir="ltr">81 742 086</bdi></b></a>
+    <div class="links">
+      <a href="tel:+9616742086"><small>Landline</small><bdi dir="ltr">06 742 086</bdi></a>
+      <a href="index.html"><small>Offers</small>Become a customer</a>
+    </div>
+    <p class="fine">Dine-in, takeaway, delivery and catering. Dollar prices follow the rate of <span id="rate"></span> LBP. Menu may change.</p>
+  </div>
+</footer>
+<div class="cartbar" id="cartbar" hidden><button class="main" id="opencart" type="button"></button></div>
+<dialog id="item" aria-labelledby="item-t"></dialog>
+<dialog id="cart" aria-labelledby="cart-t"></dialog>
+<p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+<script src="menu.js"></script>
+<script src="app.js"></script>
+<i id="end" hidden></i>
+</body>
+</html>
