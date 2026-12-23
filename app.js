@@ -242,10 +242,15 @@ function locate() {
   msg.textContent = L("Finding you…", "جارٍ تحديد موقعك…");
   $("loc").disabled = true;
   loadMap().catch(() => {});
-  navigator.geolocation.getCurrentPosition(p => {
+  /* Browsers wait forever if the "allow location" question is ignored. After 8 seconds open the map
+     anyway. A late answer from GPS still counts, unless they've already moved the map or removed it. */
+  let late = false;
+  const timer = setTimeout(() => { late = true; fail(); }, 8000);
+  const answered = then => p => { clearTimeout(timer); if (!late || (info.pos && !info.placed)) then(p); };
+  navigator.geolocation.getCurrentPosition(answered(p => {
     const m = Math.round(p.coords.accuracy);
     found([p.coords.latitude, p.coords.longitude], true, m > 50 ? L(`This may be off by about ${lbp(m)} m. Please check the pin.`, `قد يكون الموقع بعيداً حوالي ${lbp(m)} متر. تأكد من الدبوس من فضلك.`) : "");
-  }, fail, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }), answered(fail), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 /* The message is always in both languages, so staff can read every order. */
 function message() {
