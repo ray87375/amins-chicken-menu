@@ -12,8 +12,8 @@ const WHATSAPP = "96181742086";   // orders go here
 /* Links on the landing page. Leave "" and the button is hidden on the live site. */
 const SOCIAL = {
   Instagram: "https://www.instagram.com/amins_chicken/",
-  TikTok: "",
-  Facebook: ""
+  TikTok: "https://www.tiktok.com/@amins.lb",
+  Facebook: "https://www.facebook.com/share/1Ffh8fUKkU/"
 };
 
 /* Where sign-ups are saved: the web address of the Google Apps Script (see signup/Code.gs).
