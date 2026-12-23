@@ -9,6 +9,7 @@ The site behind the QR code on Amin's Chicken takeaway bags (Batroun, Lebanon). 
 | `menu.js` | **All dishes, prices and settings. This is the file to edit.** |
 | `app.js` | Draws the menu and runs the cart |
 | `transition.js` | Smooth change between pages |
+| `vendor/` | Leaflet 1.9.4, the map library for the location pin. Map images come from OpenStreetMap |
 | `style.css`, `logo.svg`, `photos/` | Look and images |
 | `signup/Code.gs` | Google Apps Script that saves sign-ups to a Google Sheet, with setup steps |
 

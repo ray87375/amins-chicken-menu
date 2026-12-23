@@ -157,3 +157,24 @@ label.lab { margin-top: 16px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .done { padding: 6px 0 10px; font-size: 17px; }
 .done p + p { margin-top: 8px; }
+
+/* Panels slide up and down */
+html:has(dialog[open]) { overflow: hidden; }
+.db { overscroll-behavior: contain; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes fade-away { to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: sheet-up .36s cubic-bezier(.2, .8, .2, 1); }
+  dialog[open]::backdrop { animation: appear .3s ease-out; }
+  dialog.closing { animation: sheet-down .24s cubic-bezier(.5, 0, .9, .5) forwards; }
+  dialog.closing::backdrop { animation: fade-away .24s ease-in forwards; }
+  .cartbar:not([hidden]) { animation: sheet-up .3s cubic-bezier(.2, .8, .2, 1); }
+}
+
+/* Location map: the pin's tip is the middle of the map */
+#map { position: relative; height: 250px; margin-top: 8px; border: 1.5px solid var(--stone); border-radius: 12px; overflow: hidden; background: #e9e4dc; font-family: var(--body); z-index: 0; }
+.pin { position: absolute; left: 50%; top: 50%; z-index: 500; width: 34px; height: 45px; margin: -44px 0 0 -17px; pointer-events: none; transition: transform .15s ease-out; }
+.moving .pin { transform: translateY(-8px); }
+#map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; color: var(--charcoal); }
+#loc:disabled { opacity: .6; }

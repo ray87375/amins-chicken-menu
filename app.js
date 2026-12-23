@@ -71,7 +71,7 @@ const valid = l => { try { const d = DISH[l.n];
   return l.q > 0 && l.no.every(k => OPTIONS[k]) && l.ex.every(k => OPTIONS[k]) && (!d.it.choose || d.it.choose.some(c => c[0] === l.c)) && unitPrice(l) > 0; } catch (e) { return false; } };
 let cart = [].concat(load("amins-cart", [])).filter(valid);
 const member = load("amins-member", {});   // set when they sign up on the landing page
-const info = { type: "delivery", name: member.first ? `${member.first} ${member.last}` : "", address: "", loc: "", note: "" };
+const info = { pos: null, placed: false, type: "delivery", name: member.first ? `${member.first} ${member.last}` : "", address: "", note: "" };
 
 function changed() {
   store("amins-cart", cart);
@@ -135,7 +135,7 @@ $("item").addEventListener("submit", e => e.preventDefault());
 $("item").addEventListener("click", e => {
   const q = e.target.closest("[data-q]");
   if (q) { qty = Math.min(50, Math.max(1, qty + +q.dataset.q)); sum(); }
-  if (e.target.closest("#put")) { put(line()); $("item").close(); }
+  if (e.target.closest("#put")) { put(line()); closeSheet($("item")); }
 });
 
 /* Order */
@@ -159,29 +159,62 @@ function openCart() {
     <div id="where"><label class="lab" for="address">${L("Address", "العنوان")}</label>
       <p class="hint">${L("Street, building, floor, landmark", "الشارع، المبنى، الطابق، علامة قريبة")}</p>
       <textarea class="field" id="address" data-f="address" maxlength="300" dir="auto" autocomplete="street-address">${esc(info.address)}</textarea>
-      <button class="second" type="button" id="loc"></button><p class="hint" id="loc-msg" role="status"></p></div>
+      <button class="second" type="button" id="loc"></button><p class="hint" id="loc-msg" role="status"></p>
+      <div id="map-box" hidden><p class="lab">${L("Move the map until the pin is on your door", "حرّك الخريطة حتى يصبح الدبوس على بابك")}</p>
+        <div id="map" dir="ltr"><svg class="pin" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 30 25 30 15A14 14 0 0 0 2 15C2 25 16 41 16 41Z" fill="#E1770D" stroke="#1A1918" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#1A1918"/></svg></div></div></div>
     <label class="lab" for="note">${L("Note for the order", "ملاحظة على الطلب")}</label><input class="field" id="note" data-f="note" maxlength="200" dir="auto" autocomplete="off" value="${esc(info.note)}">
   </div><div class="df"><p class="hint" id="extra-note">${L("Some extras have no price yet, we'll confirm it.", "بعض الإضافات سعرها غير محسوب وسنؤكده.")}</p>
     <p class="err" id="err" role="alert" hidden></p>
     <a class="main" id="send" target="_blank" rel="noopener" href="#"></a>
     <p class="hint">${L("WhatsApp opens with your order written. Press send there.", "يفتح واتساب مع طلبك مكتوباً، اضغط إرسال.")}</p></div>`;
   drawLines(); drawWhere(); $("cart").showModal();
+  if (info.pos) showMap();
 }
+/* Location: the pin stays in the middle and the customer moves the map under it.
+   info.pos = [lat, lng]. info.placed = it's really theirs (found by GPS or moved by hand),
+   so an untouched starting view is never sent. */
+const BATROUN = [34.2553, 35.6581];
+let map;
 function drawWhere() {
   $("where").hidden = info.type !== "delivery";
-  $("loc").innerHTML = info.loc ? L("Location added ✓", "تمت إضافة الموقع") + "<br><small>" + L("Remove", "إزالة") + "</small>" : L("Share my location", "شارك موقعي");
+  $("loc").textContent = info.pos ? L("Remove location", "إزالة الموقع") : L("Share my location", "شارك موقعي");
+}
+const loadMap = () => loadMap.p ||= new Promise((ok, no) => {
+  const css = document.createElement("link"), js = document.createElement("script");
+  css.rel = "stylesheet"; css.href = "vendor/leaflet.css";
+  js.src = "vendor/leaflet.js"; js.onload = ok; js.onerror = () => { loadMap.p = null; no(); };
+  document.head.append(css, js);
+});
+async function showMap() {
+  try { await loadMap(); } catch (e) { return; }
+  if (!info.pos || !$("map-box")) return;
+  $("map-box").hidden = false;
+  if (map) map.remove();
+  map = leaflet.map("map", { scrollWheelZoom: "center", touchZoom: "center", doubleClickZoom: "center" }).setView(info.pos, info.placed ? 18 : 15);
+  leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+  const box = $("map");
+  map.on("dragstart", () => { info.placed = true; $("err").hidden = true; $("loc-msg").textContent = ""; });
+  map.on("movestart", () => box.classList.add("moving"));
+  map.on("moveend", () => { box.classList.remove("moving"); const c = map.getCenter(); info.pos = [c.lat, c.lng]; });
+  $("map-box").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function locate() {
   const msg = $("loc-msg");
-  if (info.loc) { info.loc = ""; msg.textContent = ""; return drawWhere(); }
-  const fail = () => { msg.textContent = L("Couldn't get your location. Please type your address.", "تعذّر تحديد موقعك. اكتب العنوان من فضلك."); };
+  msg.textContent = "";
+  if (info.pos) { info.pos = null; info.placed = false; $("map-box").hidden = true; return drawWhere(); }
+  const found = (pos, placed, text) => {
+    if (!$("loc")) return;
+    info.pos = pos; info.placed = placed; $("loc").disabled = false;
+    $("loc-msg").textContent = text; $("err").hidden = true; drawWhere(); showMap();
+  };
+  const fail = () => found(BATROUN, false, L("We couldn't find you. Move the map to your place, or type your address.", "لم نتمكن من تحديد موقعك. حرّك الخريطة إلى مكانك أو اكتب العنوان."));
   if (!navigator.geolocation) return fail();
   msg.textContent = L("Finding you…", "جارٍ تحديد موقعك…");
+  $("loc").disabled = true;
+  loadMap().catch(() => {});
   navigator.geolocation.getCurrentPosition(p => {
-    info.loc = `https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;
     const m = Math.round(p.coords.accuracy);
-    msg.textContent = m > 100 ? L(`Accurate to about ${lbp(m)} m, so please type your address too.`, `الدقة حوالي ${lbp(m)} متر، اكتب العنوان أيضاً من فضلك.`) : "";
-    $("err").hidden = true; drawWhere();
+    found([p.coords.latitude, p.coords.longitude], true, m > 50 ? L(`This may be off by about ${lbp(m)} m. Please check the pin.`, `قد يكون الموقع بعيداً حوالي ${lbp(m)} متر. تأكد من الدبوس من فضلك.`) : "");
   }, fail, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 /* The message is always in both languages, so staff can read every order. */
@@ -203,7 +236,7 @@ function message() {
   if (member.phone) m.push(`Signed-up customer / زبون مسجّل: ${member.first} ${member.last}, +${member.phone}`);
   if (info.name.trim()) m.push(`Name / الاسم: ${info.name.trim()}`);
   if (info.type === "delivery" && info.address.trim()) m.push(`Address / العنوان: ${info.address.trim()}`);
-  if (info.type === "delivery" && info.loc) m.push(`Location / الموقع: ${info.loc}`);
+  if (info.type === "delivery" && info.placed) m.push(`Location / الموقع: https://maps.google.com/?q=${info.pos.map(n => n.toFixed(6)).join(",")}`);
   if (info.note.trim()) m.push(`Note / ملاحظة: ${info.note.trim()}`);
   return m.join("\n").trim();
 }
@@ -213,10 +246,10 @@ $("cart").addEventListener("click", e => {
   const q = e.target.closest("[data-q]");
   if (q) { const l = cart[q.dataset.i]; l.q = Math.min(50, l.q + +q.dataset.q); if (l.q < 1) cart.splice(q.dataset.i, 1); }
   if (e.target.closest("#clear")) cart = [];
-  if (q || e.target.closest("#clear")) { changed(); return cart.length ? drawLines() : $("cart").close(); }
+  if (q || e.target.closest("#clear")) { changed(); return cart.length ? drawLines() : closeSheet($("cart")); }
   if (e.target.closest("#loc")) return locate();
   if (e.target.closest("#send")) {
-    if (info.type === "delivery" && !info.address.trim() && !info.loc) {
+    if (info.type === "delivery" && !info.address.trim() && !info.placed) {
       e.preventDefault();
       $("err").textContent = L("Add your address or share your location.", "أضف العنوان أو شارك موقعك.");
       $("err").hidden = false; $("address").focus();
@@ -227,6 +260,6 @@ document.addEventListener("click", e => {
   const a = e.target.closest("[data-add]");
   if (a) openDish(a.dataset.add);
   if (e.target.closest("#opencart")) openCart();
-  if (e.target.closest("[data-close]") || e.target.nodeName === "DIALOG") e.target.closest("dialog").close();
+  if (e.target.closest("[data-close]") || e.target.nodeName === "DIALOG") closeSheet(e.target.closest("dialog"));
 });
 changed();

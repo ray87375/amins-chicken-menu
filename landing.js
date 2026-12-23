@@ -29,7 +29,7 @@ function finish(en, ar) {
 }
 
 $("join").addEventListener("click", () => $("signup").showModal());
-$("su-x").addEventListener("click", () => $("signup").close());
+$("su-x").addEventListener("click", () => closeSheet($("signup")));
 $("su").addEventListener("input", () => { $("su-err").hidden = true; });
 $("su").addEventListener("submit", async e => {
   e.preventDefault();
