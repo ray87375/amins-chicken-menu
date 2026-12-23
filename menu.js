@@ -9,6 +9,10 @@
 const RATE = 89500;               // Lebanese pounds per 1 US dollar. Every $ price follows this.
 const WHATSAPP = "96181742086";   // orders go here
 
+/* Google Maps key for the location pin. While it is "", the map uses OpenStreetMap.
+   Everyone can see this key, so in Google Cloud limit it to this website and to "Maps JavaScript API". */
+const GOOGLE_MAPS_KEY = "";
+
 /* Links on the landing page. Leave "" and the button is hidden on the live site. */
 const SOCIAL = {
   Instagram: "https://www.instagram.com/amins_chicken/",

@@ -161,7 +161,7 @@ function openCart() {
       <textarea class="field" id="address" data-f="address" maxlength="300" dir="auto" autocomplete="street-address">${esc(info.address)}</textarea>
       <button class="second" type="button" id="loc"></button><p class="hint" id="loc-msg" role="status"></p>
       <div id="map-box" hidden><p class="lab">${L("Move the map until the pin is on your door", "حرّك الخريطة حتى يصبح الدبوس على بابك")}</p>
-        <div id="map" dir="ltr"><svg class="pin" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 30 25 30 15A14 14 0 0 0 2 15C2 25 16 41 16 41Z" fill="#E1770D" stroke="#1A1918" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#1A1918"/></svg></div></div></div>
+        <div id="map" dir="ltr"><div id="map-view"></div><svg class="pin" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 41C16 41 30 25 30 15A14 14 0 0 0 2 15C2 25 16 41 16 41Z" fill="#E1770D" stroke="#1A1918" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#1A1918"/></svg></div></div></div>
     <label class="lab" for="note">${L("Note for the order", "ملاحظة على الطلب")}</label><input class="field" id="note" data-f="note" maxlength="200" dir="auto" autocomplete="off" value="${esc(info.note)}">
   </div><div class="df"><p class="hint" id="extra-note">${L("Some extras have no price yet, we'll confirm it.", "بعض الإضافات سعرها غير محسوب وسنؤكده.")}</p>
     <p class="err" id="err" role="alert" hidden></p>
@@ -179,23 +179,53 @@ function drawWhere() {
   $("where").hidden = info.type !== "delivery";
   $("loc").textContent = info.pos ? L("Remove location", "إزالة الموقع") : L("Share my location", "شارك موقعي");
 }
-const loadMap = () => loadMap.p ||= new Promise((ok, no) => {
-  const css = document.createElement("link"), js = document.createElement("script");
-  css.rel = "stylesheet"; css.href = "vendor/leaflet.css";
-  js.src = "vendor/leaflet.js"; js.onload = ok; js.onerror = () => { loadMap.p = null; no(); };
-  document.head.append(css, js);
+const addScript = src => new Promise((ok, no) => {
+  const js = document.createElement("script");
+  js.src = src; js.onload = ok; js.onerror = no; document.head.append(js);
 });
+/* Google Maps when GOOGLE_MAPS_KEY is set in menu.js. If there is no key, or Google
+   refuses it, the map falls back to OpenStreetMap so customers can always place the pin. */
+let useGoogle = !!GOOGLE_MAPS_KEY;
+window.gm_authFailure = () => { useGoogle = false; if (info.pos) showMap(); };
+const loadGoogle = () => loadGoogle.p ||= new Promise((ok, no) => {
+  window.googleReady = ok;
+  addScript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_KEY)}&v=weekly&loading=async&callback=googleReady&language=${L("en", "ar")}&region=LB`).catch(no);
+  setTimeout(no, 10000);
+});
+const loadOSM = () => {
+  if (!loadOSM.p) {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "vendor/leaflet.css"; document.head.append(css);
+    loadOSM.p = addScript("vendor/leaflet.js").catch(e => { loadOSM.p = null; throw e; });
+  }
+  return loadOSM.p;
+};
+async function loadMap() {
+  if (useGoogle) try { return await loadGoogle(); } catch (e) { useGoogle = false; }
+  return loadOSM();
+}
 async function showMap() {
   try { await loadMap(); } catch (e) { return; }
   if (!info.pos || !$("map-box")) return;
   $("map-box").hidden = false;
-  if (map) map.remove();
-  map = leaflet.map("map", { scrollWheelZoom: "center", touchZoom: "center", doubleClickZoom: "center" }).setView(info.pos, info.placed ? 18 : 15);
-  leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-  const box = $("map");
-  map.on("dragstart", () => { info.placed = true; $("err").hidden = true; $("loc-msg").textContent = ""; });
-  map.on("movestart", () => box.classList.add("moving"));
-  map.on("moveend", () => { box.classList.remove("moving"); const c = map.getCenter(); info.pos = [c.lat, c.lng]; });
+  if (map && map.remove) map.remove();
+  const box = $("map"), old = $("map-view"), view = document.createElement("div");
+  view.id = "map-view"; old.replaceWith(view);
+  const zoom = info.placed ? 18 : 15;
+  const dragged = () => { info.placed = true; $("err").hidden = true; $("loc-msg").textContent = ""; };
+  const lift = up => box.classList.toggle("moving", up);
+  if (useGoogle) {
+    map = new google.maps.Map(view, { center: { lat: info.pos[0], lng: info.pos[1] }, zoom, gestureHandling: "greedy",
+      disableDefaultUI: true, zoomControl: true, mapTypeControl: true, clickableIcons: false });
+    map.addListener("dragstart", () => { dragged(); lift(true); });
+    map.addListener("idle", () => { lift(false); const c = map.getCenter(); info.pos = [c.lat(), c.lng()]; });
+  } else {
+    map = leaflet.map(view, { scrollWheelZoom: "center", touchZoom: "center", doubleClickZoom: "center" }).setView(info.pos, zoom);
+    leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    map.on("dragstart", dragged);
+    map.on("movestart", () => lift(true));
+    map.on("moveend", () => { lift(false); const c = map.getCenter(); info.pos = [c.lat, c.lng]; });
+  }
   $("map-box").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function locate() {
