@@ -22,7 +22,7 @@ const SOCIAL = {
 
 /* Where sign-ups are saved: the web address of the Google Apps Script (see signup/Code.gs).
    While it is "", the sign-up button sends the details to WHATSAPP instead. */
-const SIGNUP_URL = "";
+const SIGNUP_URL = "https://script.google.com/macros/s/AKfycbzuIMXhZfP7DB7hL1gYbPAQegW3YJHaOHFez2Iwp-ZiIKYuuxjRXLUkuVxMIg7oJxY/exec";
 
 /* What can be removed or added. plus = price of the extra in Lebanese pounds;
    null = no price set, so the customer is told you'll confirm it. */
