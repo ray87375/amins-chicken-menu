@@ -137,8 +137,8 @@ label.lab { margin-top: 16px; }
 
 /* Landing page */
 .home { min-height: 100dvh; display: flex; flex-direction: column; }
-.hero { position: relative; height: 32vh; min-height: 216px; max-height: 400px; background: #0d0c0b url(photos/hero.jpg) 60% 40% / cover; }
-.hero .logo { position: absolute; top: 0; inset-inline: 0; width: 168px; margin: auto; bottom: auto; }
+.hero { position: relative; height: 38vh; min-height: 290px; max-height: 400px; background: #0d0c0b url(photos/hero.jpg) 50% 100% / cover; }
+.hero .logo { position: absolute; top: 0; inset-inline: 0; width: 136px; margin: auto; bottom: auto; }
 .home main { flex: 1; width: 100%; padding-block: 20px 28px; }
 .home h1 { font: 700 29px/1.25 var(--head); text-align: center; }
 .home h1 span { display: block; font-size: 24px; color: var(--orange); }
@@ -179,3 +179,5 @@ html:has(dialog[open]) { overflow: hidden; }
 .moving .pin { transform: translateY(-8px); }
 #map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; color: var(--charcoal); }
 #loc:disabled { opacity: .6; }
+
+@media (min-width: 700px) { .hero { background-position: 50% 68%; } }
