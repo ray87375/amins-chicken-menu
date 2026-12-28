@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc  This script can only open this one sheet. */
 /* Saves sign-ups from the menu's landing page into this Google Sheet. Free, no other service needed.
 
    Set up once:
