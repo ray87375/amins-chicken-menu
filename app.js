@@ -252,28 +252,35 @@ function locate() {
     found([p.coords.latitude, p.coords.longitude], true, m > 50 ? L(`This may be off by about ${lbp(m)} m. Please check the pin.`, `قد يكون الموقع بعيداً حوالي ${lbp(m)} متر. تأكد من الدبوس من فضلك.`) : "");
   }), answered(fail), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
-/* The message is always in both languages, so staff can read every order. */
-function message() {
-  const T = { delivery: "Delivery / توصيل", pickup: "Pickup / استلام", dinein: "Dine-in / داخل المطعم" };
-  const m = ["*New order / طلب جديد*", T[info.type], ""];
-  cart.forEach(l => { const t = title(l);
-    m.push(`*${l.q} x ${t[0]}*`, t[1]);
-    if (l.no.length) m.push(`- No ${list(l, "no", "en")}`, `بدون ${list(l, "no", "ar")}`);
-    if (l.ex.length) m.push(`+ Extra ${list(l, "ex", "en")}`, `زيادة ${list(l, "ex", "ar")}`);
-    if (l.note) m.push(`Note: ${l.note}`);
-    m.push(`${lbp(unitPrice(l) * l.q)} LBP (${usd(unitPrice(l) * l.q)})`, ""); });
-  m.push(`*Total / المجموع: ${lbp(total())} LBP (${usd(total())})*`);
+/* The message holds the whole order twice: once in the customer's language, then in the other one,
+   so staff can read every order. The map link needs no translation, so it comes once at the end. */
+function orderText(i) {
+  const t = (en, ar) => i ? ar : en;
+  const money = n => t(`${lbp(n)} LBP (${usd(n)})`, `${lbp(n)} ل.ل (${usd(n)})`);
+  const T = { delivery: t("Delivery", "توصيل"), pickup: t("Pickup", "استلام"), dinein: t("Dine-in", "داخل المطعم") };
+  const m = [`*${t("New order", "طلب جديد")}*`, T[info.type], ""];
+  cart.forEach(l => {
+    m.push(`*${l.q} × ${title(l)[i]}*`);
+    if (l.no.length) m.push(`- ${t("No", "بدون")} ${list(l, "no", t("en", "ar"))}`);
+    if (l.ex.length) m.push(`+ ${t("Extra", "زيادة")} ${list(l, "ex", t("en", "ar"))}`);
+    if (l.note) m.push(`${t("Note", "ملاحظة")}: ${l.note}`);
+    m.push(money(unitPrice(l) * l.q), ""); });
+  m.push(`*${t("Total", "المجموع")}: ${money(total())}*`);
   const w = [];
-  if (info.type === "delivery") w.push("delivery");
-  if (cart.some(unpriced)) w.push("extras to confirm");
-  if (w.length) m.push(`Not included: ${w.join(", ")}`);
+  if (info.type === "delivery") w.push(t("delivery", "التوصيل"));
+  if (cart.some(unpriced)) w.push(t("extras to confirm", "إضافات سنؤكد سعرها"));
+  if (w.length) m.push(`${t("Not included", "غير محسوب")}: ${w.join(t(", ", "، "))}`);
   m.push("");
-  if (member.phone) m.push(`Signed-up customer / زبون مسجّل: ${member.first} ${member.last}, +${member.phone}`);
-  if (info.name.trim()) m.push(`Name / الاسم: ${info.name.trim()}`);
-  if (info.type === "delivery" && info.address.trim()) m.push(`Address / العنوان: ${info.address.trim()}`);
-  if (info.type === "delivery" && info.placed) m.push(`Location / الموقع: https://maps.google.com/?q=${info.pos.map(n => n.toFixed(6)).join(",")}`);
-  if (info.note.trim()) m.push(`Note / ملاحظة: ${info.note.trim()}`);
+  if (member.phone) m.push(`${t("Signed-up customer", "زبون مسجّل")}: ${member.first} ${member.last}, +${member.phone}`);
+  if (info.name.trim()) m.push(`${t("Name", "الاسم")}: ${info.name.trim()}`);
+  if (info.type === "delivery" && info.address.trim()) m.push(`${t("Address", "العنوان")}: ${info.address.trim()}`);
+  if (info.note.trim()) m.push(`${t("Note", "ملاحظة")}: ${info.note.trim()}`);
   return m.join("\n").trim();
+}
+function message() {
+  const parts = AR ? [orderText(1), orderText(0)] : [orderText(0), orderText(1)];
+  if (info.type === "delivery" && info.placed) parts.push(`https://maps.google.com/?q=${info.pos.map(n => n.toFixed(6)).join(",")}`);
+  return parts.join("\n\n━━━━━━━━━━\n\n");
 }
 $("cart").addEventListener("input", e => { const f = e.target.dataset.f; if (f) { info[f] = e.target.value; $("err").hidden = true; } });
 $("cart").addEventListener("change", e => { if (e.target.name === "type") { info.type = e.target.value; $("err").hidden = true; drawWhere(); } });
