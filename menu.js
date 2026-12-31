@@ -30,7 +30,7 @@ const OPTIONS = {
   toum: { en: "Toum", ar: "ثوم", plus: null },
   pickles: { en: "Pickles", ar: "كبيس", plus: null },
   fries: { en: "Fries", ar: "بطاطا", plus: null },
-  hummus: { en: "Hummus", ar: "حمص", plus: null, plusSandwich: 100000 },  // from the wall menu
+  hummus: { en: "Hummus", ar: "حمص", plus: 100000 },
   coleslaw: { en: "Coleslaw", ar: "كولسلو", plus: null },
   tomatoes: { en: "Tomatoes", ar: "بندورة", plus: null },
   onions: { en: "Onions", ar: "بصل", plus: null },
@@ -45,12 +45,13 @@ const OPTIONS = {
 };
 const MENU = [
   { id: "rotisserie", en: "Rotisserie", ar: "فروج مشوي", items: [
-    { en: "Farrouj Amin", extra: "toum pickles", no: "toum pickles", ar: "فروج مشوي كامل (عالسيخ)", unit: "whole", price: 1100000, descEn: "Served with toum and pickles", descAr: "يُقدَّم مع الثوم والكبيس" }
+    { en: "Farrouj Amin", extra: "toum pickles", no: "toum pickles", ar: "فروج مشوي (عالسيخ)", prices: [["whole", 1100000], ["half", 600000]], descEn: "Served with toum and pickles", descAr: "يُقدَّم مع الثوم والكبيس" }
   ] },
   { id: "barbecue", en: "Barbecue", ar: "على الفحم", items: [
     { en: "Farrouj Al-Fahem", extra: "toum pickles", no: "toum pickles", ar: "فروج كامل على الفحم", unit: "whole", price: 1350000, descEn: "Grilled with our secret spice mix, served with toum and pickles", descAr: "مشوي مع خلطة البهارات السرية، يُقدَّم مع الثوم والكبيس" },
     { en: "BBQ Wings", ar: "جوانح دجاج على الفحم", unit: "1 kg", price: 1200000 },
-    { en: "BBQ Boneless Thighs", ar: "فخاذ دجاج مسحّب على الفحم", unit: "1 kg", price: 1650000 }
+    { en: "BBQ Boneless Thighs", ar: "فخاذ دجاج مسحّب على الفحم", unit: "1 kg", price: 1650000 },
+    { en: "BBQ Chicken Thighs", ar: "فخاذ دجاج على الفحم", price: 800000 }
   ] },
   { id: "broasted", en: "Broasted", ar: "بروستد", items: [
     { en: "Whole Broasted Chicken", extra: "toum pickles", no: "toum pickles", ar: "فروج بروستد كامل", unit: "whole", price: 1350000, descEn: "Breaded fried chicken and wedges, with toum and pickles", descAr: "دجاج مقلي مقرمش مع بطاطا ودجز، ثوم وكبيس" },
@@ -98,7 +99,7 @@ const MENU = [
 
 const SIZES = { S: ["Small", "صغير"], M: ["Medium", "وسط"], L: ["Large", "كبير"], can: ["Can", "علبة"],
   "1.25 L": ["1.25 L", "1.25 لتر"], "2.25 L": ["2.25 L", "2.25 لتر"], "500 ml": ["500 ml", "500 مل"], "1.5 L": ["1.5 L", "1.5 لتر"],
-  whole: ["Whole", "كامل"], "1 kg": ["1 kg", "كيلو"], "170 g": ["170 g", "170 غ"] };
+  whole: ["Whole", "كامل"], half: ["Half", "نص"], "1 kg": ["1 kg", "كيلو"], "170 g": ["170 g", "170 غ"] };
 
 /* Photos on the menu pages. "to" = the section it jumps to. */
 const PHOTOS = [
